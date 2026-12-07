@@ -4,7 +4,7 @@ services:
     container_name: sperrstunde
     restart: unless-stopped
     ports:
-      - "${SPERRSTUNDE_PORT:-8095}:8090"
+      - "${SPERRSTUNDE_PORT:-8098}:8090"
     env_file: .env
     environment:
       TZ: Europe/Berlin

@@ -39,7 +39,7 @@ nano .env            # AdGuard-Adresse, Benutzer und Passwort eintragen
 docker compose up -d --build
 ```
 
-Danach: **http://SERVER-IP:8095** (Port über `SPERRSTUNDE_PORT` in `.env` änderbar)
+Danach: **http://SERVER-IP:8098** (Port über `SPERRSTUNDE_PORT` in `.env` änderbar)
 
 ### Einstellungen (`.env`)
 
@@ -48,7 +48,7 @@ Danach: **http://SERVER-IP:8095** (Port über `SPERRSTUNDE_PORT` in `.env` ände
 | `ADGUARD_URL` | Adresse der AdGuard-Weboberfläche | `http://192.168.21.105:8080` |
 | `ADGUARD_USER` / `ADGUARD_PASSWORD` | Zugang zur AdGuard-Weboberfläche | – |
 | `UI_USER` / `UI_PASSWORD` | optionaler Passwortschutz für Sperrstunde | aus |
-| `SPERRSTUNDE_PORT` | Port der Weboberfläche | `8095` |
+| `SPERRSTUNDE_PORT` | Port der Weboberfläche | `8098` |
 | `SYNC_INTERVALL` | Prüfintervall in Sekunden | `30` |
 | `TZ` | Zeitzone (in `docker-compose.yml`) | `Europe/Berlin` |
 
