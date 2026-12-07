@@ -1,0 +1,15 @@
+services:
+  sperrstunde:
+    build: .
+    container_name: sperrstunde
+    restart: unless-stopped
+    ports:
+      - "8090:8090"
+    env_file: .env
+    environment:
+      TZ: Europe/Berlin
+    volumes:
+      - sperrstunde-daten:/data
+
+volumes:
+  sperrstunde-daten:

@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sperrstunde</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%2367b279'/><path d='M16 8v8l5 3' stroke='white' stroke-width='3' fill='none' stroke-linecap='round'/></svg>">
+<style>
+  :root {
+    --bg: #17191c; --flaeche: #202327; --flaeche2: #292d32; --linie: #353a40;
+    --text: #e6e8ea; --leise: #9aa1a8; --gruen: #67b279; --gruen-d: #3e7a4d;
+    --rot: #e0645c; --gelb: #e0b14a; --blau: #5b9bd5; --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  header { display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+           padding: 16px 24px; border-bottom: 1px solid var(--linie); background: var(--flaeche); }
+  header h1 { font-size: 20px; margin: 0; display: flex; align-items: center; gap: 10px; }
+  header .uhr { color: var(--leise); font-variant-numeric: tabular-nums; }
+  .spacer { flex: 1; }
+  main { max-width: 980px; margin: 0 auto; padding: 24px; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 99px;
+          font-size: 13px; background: var(--flaeche2); color: var(--leise); white-space: nowrap; }
+  .pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .pill.ok { color: var(--gruen); } .pill.fehler { color: var(--rot); }
+  .pill.sperrt { color: var(--rot); } .pill.frei { color: var(--gruen); }
+  .pill.pause { color: var(--gelb); } .pill.aus { color: var(--leise); }
+  button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--linie);
+           background: var(--flaeche2); color: var(--text); padding: 7px 14px; }
+  button:hover { border-color: var(--leise); }
+  button.primaer { background: var(--gruen-d); border-color: var(--gruen-d); color: #fff; }
+  button.primaer:hover { background: var(--gruen); }
+  button.gefahr:hover { border-color: var(--rot); color: var(--rot); }
+  button.klein { padding: 4px 10px; font-size: 13px; }
+  .kopfzeile { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .kopfzeile h2 { margin: 0; font-size: 17px; }
+  .karte { background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--radius);
+           padding: 16px 18px; margin-bottom: 14px; }
+  .karte.inaktiv { opacity: .55; }
+  .karte-kopf { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .karte-kopf h3 { margin: 0; font-size: 16px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
+  .chip { background: var(--flaeche2); border-radius: 6px; padding: 2px 8px; font-size: 13px; }
+  .chip.client { color: var(--blau); }
+  .leise { color: var(--leise); font-size: 13px; }
+  .woche { display: grid; grid-template-columns: 26px 1fr; gap: 3px 8px; margin-top: 12px; font-size: 11px; }
+  .woche .tag { color: var(--leise); text-align: right; line-height: 10px; }
+  .woche .zeile { position: relative; height: 10px; background: var(--flaeche2); border-radius: 3px; overflow: hidden; }
+  .woche .zeile .sperr { position: absolute; top: 0; bottom: 0; background: var(--rot); opacity: .75; }
+  .woche .zeile .jetzt { position: absolute; top: -2px; bottom: -2px; width: 2px; background: #fff; }
+  .woche .achse { grid-column: 2; display: flex; justify-content: space-between; color: var(--leise); }
+  .aktionen { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; align-items: center; }
+  select, input[type=text], input[type=time], textarea {
+    font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--linie);
+    border-radius: 8px; padding: 7px 10px; }
+  textarea { width: 100%; min-height: 90px; resize: vertical; }
+  input[type=text] { width: 100%; }
+  .schalter { position: relative; width: 38px; height: 22px; flex: none; }
+  .schalter input { opacity: 0; width: 0; height: 0; }
+  .schalter span { position: absolute; inset: 0; background: var(--linie); border-radius: 22px; cursor: pointer; transition: .15s; }
+  .schalter span::before { content: ""; position: absolute; width: 16px; height: 16px; left: 3px; top: 3px;
+                           background: #fff; border-radius: 50%; transition: .15s; }
+  .schalter input:checked + span { background: var(--gruen); }
+  .schalter input:checked + span::before { transform: translateX(16px); }
+  .leer { text-align: center; padding: 40px 20px; color: var(--leise); }
+  dialog { background: var(--flaeche); color: var(--text); border: 1px solid var(--linie);
+           border-radius: 14px; width: min(640px, 94vw); padding: 0; }
+  dialog::backdrop { background: rgba(0,0,0,.6); }
+  dialog form { padding: 20px 22px; }
+  dialog h2 { margin: 0 0 16px; font-size: 18px; }
+  label.feld { display: block; margin-bottom: 16px; }
+  label.feld > span { display: block; font-weight: 600; margin-bottom: 6px; }
+  .hinweis { color: var(--leise); font-size: 13px; margin-top: 4px; }
+  .fenster { background: var(--bg); border: 1px solid var(--linie); border-radius: 8px; padding: 10px; margin-bottom: 8px;
+             display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .tage { display: flex; gap: 4px; }
+  .tage button { padding: 4px 0; width: 32px; font-size: 13px; }
+  .tage button.an { background: var(--gruen-d); border-color: var(--gruen-d); color: #fff; }
+  .clientliste { max-height: 180px; overflow: auto; border: 1px solid var(--linie); border-radius: 8px; padding: 6px 10px; background: var(--bg); }
+  .clientliste label { display: flex; gap: 8px; align-items: center; padding: 3px 0; }
+  .clientliste .art { margin-left: auto; color: var(--leise); font-size: 12px; }
+  .fuss { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+  .fehlermeldung { color: var(--rot); font-size: 14px; min-height: 1em; }
+  details { margin-top: 28px; }
+  summary { cursor: pointer; color: var(--leise); }
+  .protokoll { font-size: 13px; font-family: ui-monospace, Menlo, monospace; margin-top: 10px;
+               background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--radius);
+               padding: 10px 14px; max-height: 300px; overflow: auto; }
+  .protokoll div { padding: 2px 0; } .protokoll time { color: var(--leise); margin-right: 10px; }
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--flaeche2);
+           border: 1px solid var(--linie); padding: 10px 18px; border-radius: 10px; opacity: 0; transition: .2s; pointer-events: none; }
+  .toast.zeigen { opacity: 1; }
+</style>
+</head>
+<body>
+<header>
+  <h1>
+    <svg width="24" height="24" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="#67b279"/><path d="M16 8v8l5 3" stroke="white" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
+    Sperrstunde
+  </h1>
+  <span id="adguard" class="pill">AdGuard …</span>
+  <span class="spacer"></span>
+  <span class="uhr" id="uhr"></span>
+  <button class="klein" id="abgleich">Jetzt abgleichen</button>
+</header>
+
+<main>
+  <div class="kopfzeile">
+    <h2>Zeitgesteuerte Sperren</h2>
+    <button class="primaer" id="neu">+ Neue Regel</button>
+  </div>
+  <div id="liste"></div>
+
+  <details>
+    <summary>Protokoll</summary>
+    <div class="protokoll" id="protokoll"></div>
+  </details>
+</main>
+
+<dialog id="editor">
+  <form method="dialog" id="formular">
+    <h2 id="editor-titel">Neue Regel</h2>
+    <label class="feld"><span>Name</span>
+      <input type="text" id="f-name" placeholder="z. B. Abends kein Shopping" required>
+    </label>
+    <label class="feld"><span>Seiten / Domains</span>
+      <textarea id="f-domains" placeholder="kleinanzeigen.de&#10;ebay.de"></textarea>
+      <div class="hinweis">Eine pro Zeile. Unterdomains werden automatisch mitgesperrt; ganze Links werden aufgeräumt.</div>
+    </label>
+    <div class="feld">
+      <label class="feld" style="margin-bottom:6px"><span>Geräte</span></label>
+      <div class="clientliste" id="f-clients"><span class="leise">lade Geräte aus AdGuard …</span></div>
+      <div class="hinweis">Nichts ausgewählt = gilt für <b>alle</b> Geräte im Netz.</div>
+    </div>
+    <div class="feld" style="margin-top:16px">
+      <label class="feld" style="margin-bottom:6px"><span>Gesperrt von … bis …</span></label>
+      <div id="f-fenster"></div>
+      <button type="button" class="klein" id="f-fenster-neu">+ Zeitfenster</button>
+      <div class="hinweis">Liegt „bis“ vor „von“, geht die Sperre über Mitternacht bis zum nächsten Morgen. Die Tage gelten für den Beginn.</div>
+    </div>
+    <div class="fehlermeldung" id="f-fehler"></div>
+    <div class="fuss">
+      <button type="button" id="f-abbrechen">Abbrechen</button>
+      <button type="submit" class="primaer">Speichern</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const TAGE = ["Mo","Di","Mi","Do","Fr","Sa","So"];
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let regeln = [], geraete = null, bearbeiteId = null, serverJetzt = null;
+
+async function api(pfad, opt = {}) {
+  const r = await fetch(pfad, { headers: { "Content-Type": "application/json" }, ...opt });
+  const text = await r.text();
+  const daten = text ? JSON.parse(text) : {};
+  if (!r.ok) {
+    let msg = daten.detail;
+    if (Array.isArray(msg)) msg = msg.map(d => (d.msg || "").replace(/^Value error, /, "")).join(" · ");
+    throw new Error(msg || `Fehler ${r.status}`);
+  }
+  return daten;
+}
+
+function toast(text) {
+  const t = $("#toast"); t.textContent = text; t.classList.add("zeigen");
+  clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove("zeigen"), 2500);
+}
+
+const minuten = z => { const [h, m] = z.split(":").map(Number); return h * 60 + m; };
+
+// Gesperrte Abschnitte je Wochentag (0=Mo) in Minuten [start, ende)
+function wochenAbschnitte(fensterListe) {
+  const tage = [[],[],[],[],[],[],[]];
+  for (const f of fensterListe) {
+    const von = minuten(f.von), bis = minuten(f.bis);
+    for (const t of f.tage) {
+      if (von < bis) tage[t].push([von, bis]);
+      else { tage[t].push([von, 1440]); if (bis > 0) tage[(t + 1) % 7].push([0, bis]); }
+    }
+  }
+  return tage;
+}
+
+function zusammenfassung(f) {
+  const t = [...f.tage].sort();
+  let tage;
+  if (t.length === 7) tage = "täglich";
+  else if (t.join() === "0,1,2,3,4") tage = "Mo–Fr";
+  else if (t.join() === "5,6") tage = "Sa–So";
+  else tage = t.map(i => TAGE[i]).join(", ");
+  const ueber = minuten(f.bis) <= minuten(f.von);
+  return `${tage} ${f.von}–${f.bis}${ueber && f.von !== f.bis ? " (bis Folgetag)" : ""}${f.von === f.bis ? " (24 h)" : ""}`;
+}
+
+function wochenGrafik(r) {
+  const tage = wochenAbschnitte(r.zeitfenster);
+  let jetztTag = -1, jetztPos = 0;
+  if (serverJetzt) {
+    const d = new Date(serverJetzt);
+    jetztTag = (d.getDay() + 6) % 7;
+    jetztPos = (d.getHours() * 60 + d.getMinutes()) / 1440 * 100;
+  }
+  let html = '<div class="woche">';
+  tage.forEach((abschnitte, i) => {
+    html += `<div class="tag">${TAGE[i]}</div><div class="zeile">`;
+    for (const [a, b] of abschnitte)
+      html += `<div class="sperr" style="left:${a/14.4}%;width:${(b-a)/14.4}%"></div>`;
+    if (i === jetztTag) html += `<div class="jetzt" style="left:${jetztPos}%"></div>`;
+    html += "</div>";
+  });
+  html += '<div class="achse"><span>0</span><span>6</span><span>12</span><span>18</span><span>24 Uhr</span></div></div>';
+  return html;
+}
+
+function statusPill(r) {
+  if (!r.aktiv) return '<span class="pill aus">ausgeschaltet</span>';
+  if (r.pausiert_bis) return `<span class="pill pause">freigegeben bis ${r.pausiert_bis.slice(11,16)}</span>`;
+  return r.sperrt_gerade ? '<span class="pill sperrt">sperrt gerade</span>' : '<span class="pill frei">gerade frei</span>';
+}
+
+function zeichnen() {
+  const liste = $("#liste");
+  if (!regeln.length) {
+    liste.innerHTML = '<div class="karte leer">Noch keine Regeln.<br>Leg mit „+ Neue Regel“ die erste Sperrzeit an.</div>';
+    return;
+  }
+  liste.innerHTML = regeln.map(r => `
+    <div class="karte ${r.aktiv ? "" : "inaktiv"}" data-id="${r.id}">
+      <div class="karte-kopf">
+        <label class="schalter" title="Regel ein/aus"><input type="checkbox" data-aktion="schalten" ${r.aktiv ? "checked" : ""}><span></span></label>
+        <h3>${esc(r.name)}</h3>
+        ${statusPill(r)}
+      </div>
+      <div class="chips">${r.domains.map(d => `<span class="chip">${esc(d)}</span>`).join("")}
+        ${(r.clients.length ? r.clients : ["alle Geräte"]).map(c => `<span class="chip client">${esc(c)}</span>`).join("")}
+      </div>
+      <div class="leise">${r.zeitfenster.map(zusammenfassung).map(esc).join(" · ")}</div>
+      ${wochenGrafik(r)}
+      <div class="aktionen">
+        ${r.pausiert_bis
+          ? '<button class="klein" data-aktion="pause" data-min="0">Pause beenden</button>'
+          : `<select class="klein" data-aktion="pause-wahl" ${r.aktiv ? "" : "disabled"}>
+               <option value="">Kurz freigeben …</option>
+               <option value="15">15 Minuten</option><option value="30">30 Minuten</option>
+               <option value="60">1 Stunde</option><option value="180">3 Stunden</option>
+             </select>`}
+        <span class="spacer"></span>
+        <button class="klein" data-aktion="bearbeiten">Bearbeiten</button>
+        <button class="klein gefahr" data-aktion="loeschen">Löschen</button>
+      </div>
+    </div>`).join("");
+}
+
+async function laden() {
+  try {
+    const [st, rs] = await Promise.all([api("/api/status"), api("/api/regeln")]);
+    serverJetzt = st.jetzt; regeln = rs;
+    const p = $("#adguard");
+    p.className = "pill " + (st.adguard_ok ? "ok" : "fehler");
+    p.textContent = st.adguard_ok ? "AdGuard verbunden" : "AdGuard nicht erreichbar";
+    p.title = st.fehler || `${st.adguard_url} · letzter Abgleich ${st.letzter_abgleich || "–"}`;
+    zeichnen();
+  } catch (e) { toast(e.message); }
+  try {
+    const log = await api("/api/protokoll");
+    $("#protokoll").innerHTML = log.map(l => `<div><time>${l.zeit.replace("T"," ")}</time>${esc(l.text)}</div>`).join("") || "–";
+  } catch {}
+}
+
+function uhr() {
+  $("#uhr").textContent = new Date().toLocaleString("de-DE", { weekday: "short", hour: "2-digit", minute: "2-digit" });
+}
+
+// ---------------------------------------------------------------- Aktionen in der Liste
+$("#liste").addEventListener("click", async ev => {
+  const knopf = ev.target.closest("[data-aktion]"); if (!knopf || knopf.tagName === "SELECT") return;
+  const id = ev.target.closest(".karte").dataset.id;
+  const r = regeln.find(x => x.id === id);
+  try {
+    switch (knopf.dataset.aktion) {
+      case "schalten":
+        await api(`/api/regeln/${id}`, { method: "PUT", body: JSON.stringify({ ...r, aktiv: knopf.checked }) });
+        toast(knopf.checked ? "Regel eingeschaltet" : "Regel ausgeschaltet"); break;
+      case "bearbeiten": editorOeffnen(r); return;
+      case "loeschen":
+        if (!confirm(`Regel „${r.name}“ löschen?`)) return;
+        await api(`/api/regeln/${id}`, { method: "DELETE" }); toast("Gelöscht"); break;
+      case "pause":
+        await api(`/api/regeln/${id}/pause`, { method: "POST", body: JSON.stringify({ minuten: 0 }) });
+        toast("Sperre wieder aktiv"); break;
+    }
+  } catch (e) { toast(e.message); }
+  laden();
+});
+
+$("#liste").addEventListener("change", async ev => {
+  if (ev.target.dataset.aktion !== "pause-wahl" || !ev.target.value) return;
+  const id = ev.target.closest(".karte").dataset.id;
+  try {
+    await api(`/api/regeln/${id}/pause`, { method: "POST", body: JSON.stringify({ minuten: Number(ev.target.value) }) });
+    toast("Freigegeben – kann je nach Gerät 1–2 Minuten dauern");
+  } catch (e) { toast(e.message); }
+  laden();
+});
+
+$("#abgleich").onclick = async () => {
+  try { const st = await api("/api/abgleich", { method: "POST" }); toast(st.adguard_ok ? "Abgeglichen" : "AdGuard nicht erreichbar"); }
+  catch (e) { toast(e.message); }
+  laden();
+};
+
+// ---------------------------------------------------------------- Editor
+function fensterZeile(f = { tage: [0,1,2,3,4,5,6], von: "18:00", bis: "06:00" }) {
+  const div = document.createElement("div");
+  div.className = "fenster";
+  div.innerHTML = `
+    <div class="tage">${TAGE.map((t, i) => `<button type="button" data-tag="${i}" class="${f.tage.includes(i) ? "an" : ""}">${t}</button>`).join("")}</div>
+    <input type="time" class="von" value="${f.von}" required> bis
+    <input type="time" class="bis" value="${f.bis}" required>
+    <span class="spacer"></span>
+    <button type="button" class="klein gefahr entfernen" title="Zeitfenster entfernen">✕</button>`;
+  div.querySelectorAll(".tage button").forEach(b => b.onclick = () => b.classList.toggle("an"));
+  div.querySelector(".entfernen").onclick = () => div.remove();
+  $("#f-fenster").append(div);
+}
+
+async function geraeteZeichnen(ausgewaehlt) {
+  const box = $("#f-clients");
+  if (geraete === null) {
+    try { geraete = await api("/api/clients"); }
+    catch (e) { box.innerHTML = `<span class="leise">${esc(e.message)}</span>`; geraete = null; }
+  }
+  const liste = [...(geraete || [])];
+  // Geräte aus der Regel, die AdGuard (nicht mehr) kennt, trotzdem anzeigen
+  for (const w of ausgewaehlt) if (!liste.some(g => g.wert === w)) liste.push({ name: w, wert: w, ids: [], art: "unbekannt" });
+  if (!liste.length) { box.innerHTML = '<span class="leise">Keine Geräte gefunden.</span>'; return; }
+  liste.sort((a, b) => (a.art === "persistent" ? 0 : 1) - (b.art === "persistent" ? 0 : 1) || a.name.localeCompare(b.name));
+  box.innerHTML = liste.map(g => `
+    <label><input type="checkbox" value="${esc(g.wert)}" ${ausgewaehlt.includes(g.wert) ? "checked" : ""}>
+      ${esc(g.name)} <span class="leise">${esc(g.ids.join(", "))}</span>
+      <span class="art">${g.art === "persistent" ? "Client" : g.art === "auto" ? "erkannt" : "?"}</span></label>`).join("");
+}
+
+function editorOeffnen(r = null) {
+  bearbeiteId = r ? r.id : null;
+  $("#editor-titel").textContent = r ? "Regel bearbeiten" : "Neue Regel";
+  $("#f-name").value = r ? r.name : "";
+  $("#f-domains").value = r ? r.domains.join("\n") : "";
+  $("#f-fehler").textContent = "";
+  $("#f-fenster").innerHTML = "";
+  (r ? r.zeitfenster : [undefined]).forEach(f => fensterZeile(f));
+  geraeteZeichnen(r ? r.clients : []);
+  $("#editor").showModal();
+}
+
+$("#neu").onclick = () => editorOeffnen();
+$("#f-fenster-neu").onclick = () => fensterZeile();
+$("#f-abbrechen").onclick = () => $("#editor").close();
+
+$("#formular").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const daten = {
+    name: $("#f-name").value,
+    domains: $("#f-domains").value.split(/[\n,; ]+/).filter(Boolean),
+    clients: [...document.querySelectorAll("#f-clients input:checked")].map(i => i.value),
+    zeitfenster: [...document.querySelectorAll("#f-fenster .fenster")].map(z => ({
+      tage: [...z.querySelectorAll(".tage button.an")].map(b => Number(b.dataset.tag)),
+      von: z.querySelector(".von").value, bis: z.querySelector(".bis").value,
+    })),
+    aktiv: bearbeiteId ? regeln.find(x => x.id === bearbeiteId).aktiv : true,
+  };
+  try {
+    if (bearbeiteId) await api(`/api/regeln/${bearbeiteId}`, { method: "PUT", body: JSON.stringify(daten) });
+    else await api("/api/regeln", { method: "POST", body: JSON.stringify(daten) });
+    $("#editor").close(); toast("Gespeichert"); laden();
+  } catch (e) { $("#f-fehler").textContent = e.message; }
+});
+
+uhr(); laden();
+setInterval(uhr, 10000);
+setInterval(laden, 30000);
+</script>
+</body>
+</html>
