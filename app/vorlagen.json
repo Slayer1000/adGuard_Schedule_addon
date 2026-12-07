@@ -1,7 +1,8 @@
 [
   {"id": "tiktok", "name": "TikTok", "gruppe": "Soziale Netzwerke", "domains": [
     "tiktok.com", "tiktokv.com", "tiktokv.eu", "tiktokw.eu", "tiktokcdn.com", "tiktokcdn-eu.com",
-    "ttwstatic.com", "byteoversea.com", "ibyteimg.com", "ibytedtos.com", "musical.ly"]},
+    "ttwstatic.com", "byteoversea.com", "ibyteimg.com", "ibytedtos.com", "musical.ly",
+    "tiktokcdn-us.com", "tiktokv.us", "tiktokrow-cdn.com", "ttlivecdn.com", "p16-tiktokcdn-com.akamaized.net"]},
   {"id": "instagram", "name": "Instagram + Threads", "gruppe": "Soziale Netzwerke",
    "hinweis": "teilt sich fbcdn.net mit Facebook", "domains": [
     "instagram.com", "cdninstagram.com", "instagr.am", "ig.me", "threads.net", "threads.com", "fbcdn.net"]},
