@@ -1,0 +1,49 @@
+[
+  {"id": "tiktok", "name": "TikTok", "gruppe": "Soziale Netzwerke", "domains": [
+    "tiktok.com", "tiktokv.com", "tiktokv.eu", "tiktokw.eu", "tiktokcdn.com", "tiktokcdn-eu.com",
+    "ttwstatic.com", "byteoversea.com", "ibyteimg.com", "ibytedtos.com", "musical.ly"]},
+  {"id": "instagram", "name": "Instagram + Threads", "gruppe": "Soziale Netzwerke",
+   "hinweis": "teilt sich fbcdn.net mit Facebook", "domains": [
+    "instagram.com", "cdninstagram.com", "instagr.am", "ig.me", "threads.net", "threads.com", "fbcdn.net"]},
+  {"id": "facebook", "name": "Facebook", "gruppe": "Soziale Netzwerke",
+   "hinweis": "teilt sich fbcdn.net mit Instagram", "domains": [
+    "facebook.com", "facebook.net", "fb.com", "fb.me", "fbcdn.net", "fbsbx.com", "messenger.com"]},
+  {"id": "snapchat", "name": "Snapchat", "gruppe": "Soziale Netzwerke", "domains": [
+    "snapchat.com", "snap.com", "snapkit.com", "sc-cdn.net", "sc-static.net", "snapads.com"]},
+  {"id": "x", "name": "X / Twitter", "gruppe": "Soziale Netzwerke", "domains": [
+    "x.com", "twitter.com", "twimg.com", "t.co"]},
+  {"id": "reddit", "name": "Reddit", "gruppe": "Soziale Netzwerke", "domains": [
+    "reddit.com", "redd.it", "redditmedia.com", "redditstatic.com"]},
+  {"id": "pinterest", "name": "Pinterest", "gruppe": "Soziale Netzwerke", "domains": [
+    "pinterest.com", "pinterest.de", "pinimg.com"]},
+  {"id": "bereal", "name": "BeReal", "gruppe": "Soziale Netzwerke", "domains": [
+    "bereal.com", "bere.al"]},
+  {"id": "discord", "name": "Discord", "gruppe": "Soziale Netzwerke", "domains": [
+    "discord.com", "discord.gg", "discordapp.com", "discordapp.net", "discord.media"]},
+
+  {"id": "youtube", "name": "YouTube", "gruppe": "Video & Streaming",
+   "hinweis": "besser nur für einzelne Geräte, sonst auch am Fernseher weg", "domains": [
+    "youtube.com", "youtu.be", "ytimg.com", "googlevideo.com", "youtubei.googleapis.com", "youtube-nocookie.com"]},
+  {"id": "twitch", "name": "Twitch", "gruppe": "Video & Streaming", "domains": [
+    "twitch.tv", "ttvnw.net", "jtvnw.net"]},
+  {"id": "netflix", "name": "Netflix", "gruppe": "Video & Streaming", "domains": [
+    "netflix.com", "nflxvideo.net", "nflxext.com", "nflximg.net", "nflxso.net"]},
+  {"id": "disneyplus", "name": "Disney+", "gruppe": "Video & Streaming", "domains": [
+    "disneyplus.com", "disney-plus.net", "bamgrid.com", "dssott.com"]},
+
+  {"id": "roblox", "name": "Roblox", "gruppe": "Spiele", "domains": [
+    "roblox.com", "rbxcdn.com", "rbx.com"]},
+  {"id": "fortnite", "name": "Fortnite / Epic Games", "gruppe": "Spiele", "domains": [
+    "fortnite.com", "epicgames.com", "epicgames.dev"]},
+
+  {"id": "kleinanzeigen", "name": "Kleinanzeigen", "gruppe": "Shopping", "domains": [
+    "kleinanzeigen.de", "ebay-kleinanzeigen.de"]},
+  {"id": "ebay", "name": "eBay", "gruppe": "Shopping", "domains": [
+    "ebay.de", "ebay.com", "ebayimg.com", "ebaystatic.com"]},
+  {"id": "vinted", "name": "Vinted", "gruppe": "Shopping", "domains": [
+    "vinted.de", "vinted.com", "vinted.net"]},
+  {"id": "temu", "name": "Temu", "gruppe": "Shopping", "domains": [
+    "temu.com", "kwcdn.com"]},
+  {"id": "shein", "name": "Shein", "gruppe": "Shopping", "domains": [
+    "shein.com", "ltwebstatic.com"]}
+]

@@ -43,6 +43,14 @@
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
   .chip { background: var(--flaeche2); border-radius: 6px; padding: 2px 8px; font-size: 13px; }
   .chip.client { color: var(--blau); }
+  .chip.dienst { color: var(--gruen); font-weight: 600; }
+  .dienste-gruppe { margin-bottom: 10px; }
+  .dienste-gruppe h4 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--leise); }
+  .dienste { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+  .dienste button { text-align: left; padding: 7px 10px; font-size: 14px; display: flex; flex-direction: column; gap: 1px; }
+  .dienste button small { color: var(--leise); font-size: 11px; }
+  .dienste button.an { background: var(--gruen-d); border-color: var(--gruen); color: #fff; }
+  .dienste button.an small { color: #d7eedc; }
   .leise { color: var(--leise); font-size: 13px; }
   .woche { display: grid; grid-template-columns: 26px 1fr; gap: 3px 8px; margin-top: 12px; font-size: 11px; }
   .woche .tag { color: var(--leise); text-align: right; line-height: 10px; }
@@ -124,8 +132,12 @@
     <label class="feld"><span>Name</span>
       <input type="text" id="f-name" placeholder="z. B. Abends kein Shopping" required>
     </label>
-    <label class="feld"><span>Seiten / Domains</span>
-      <textarea id="f-domains" placeholder="kleinanzeigen.de&#10;ebay.de"></textarea>
+    <div class="feld">
+      <label class="feld" style="margin-bottom:6px"><span>Dienste</span></label>
+      <div id="f-vorlagen"></div>
+    </div>
+    <label class="feld"><span>Weitere Seiten / Domains <span class="leise" style="font-weight:400">(optional)</span></span>
+      <textarea id="f-domains" placeholder="beispiel.de&#10;noch-eine-seite.com" style="min-height:60px"></textarea>
       <div class="hinweis">Eine pro Zeile. Unterdomains werden automatisch mitgesperrt; ganze Links werden aufgeräumt.</div>
     </label>
     <div class="feld">
@@ -153,7 +165,8 @@
 const TAGE = ["Mo","Di","Mi","Do","Fr","Sa","So"];
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let regeln = [], geraete = null, bearbeiteId = null, serverJetzt = null;
+let regeln = [], geraete = null, vorlagen = [], bearbeiteId = null, serverJetzt = null;
+const vorlageName = id => (vorlagen.find(v => v.id === id) || { name: id }).name;
 
 async function api(pfad, opt = {}) {
   const r = await fetch(pfad, { headers: { "Content-Type": "application/json" }, ...opt });
@@ -237,7 +250,8 @@ function zeichnen() {
         <h3>${esc(r.name)}</h3>
         ${statusPill(r)}
       </div>
-      <div class="chips">${r.domains.map(d => `<span class="chip">${esc(d)}</span>`).join("")}
+      <div class="chips">${r.vorlagen.map(v => `<span class="chip dienst">${esc(vorlageName(v))}</span>`).join("")}
+        ${r.domains.map(d => `<span class="chip">${esc(d)}</span>`).join("")}
         ${(r.clients.length ? r.clients : ["alle Geräte"]).map(c => `<span class="chip client">${esc(c)}</span>`).join("")}
       </div>
       <div class="leise">${r.zeitfenster.map(zusammenfassung).map(esc).join(" · ")}</div>
@@ -259,6 +273,7 @@ function zeichnen() {
 
 async function laden() {
   try {
+    if (!vorlagen.length) vorlagen = await api("/api/vorlagen");
     const [st, rs] = await Promise.all([api("/api/status"), api("/api/regeln")]);
     serverJetzt = st.jetzt; regeln = rs;
     const p = $("#adguard");
@@ -347,11 +362,24 @@ async function geraeteZeichnen(ausgewaehlt) {
       <span class="art">${g.art === "persistent" ? "Client" : g.art === "auto" ? "erkannt" : "?"}</span></label>`).join("");
 }
 
+function vorlagenZeichnen(gewaehlt) {
+  const gruppen = {};
+  for (const v of vorlagen) (gruppen[v.gruppe] ||= []).push(v);
+  $("#f-vorlagen").innerHTML = Object.entries(gruppen).map(([g, liste]) => `
+    <div class="dienste-gruppe"><h4>${esc(g)}</h4><div class="dienste">
+      ${liste.map(v => `<button type="button" data-vorlage="${esc(v.id)}" class="${gewaehlt.includes(v.id) ? "an" : ""}"
+          title="${esc(v.domains.join("\n") + (v.hinweis ? "\n\nHinweis: " + v.hinweis : ""))}">
+          ${esc(v.name)}<small>${v.domains.length} Domains${v.hinweis ? " · ⚠︎" : ""}</small></button>`).join("")}
+    </div></div>`).join("");
+  $("#f-vorlagen").querySelectorAll("button").forEach(b => b.onclick = () => b.classList.toggle("an"));
+}
+
 function editorOeffnen(r = null) {
   bearbeiteId = r ? r.id : null;
   $("#editor-titel").textContent = r ? "Regel bearbeiten" : "Neue Regel";
   $("#f-name").value = r ? r.name : "";
   $("#f-domains").value = r ? r.domains.join("\n") : "";
+  vorlagenZeichnen(r ? r.vorlagen : []);
   $("#f-fehler").textContent = "";
   $("#f-fenster").innerHTML = "";
   (r ? r.zeitfenster : [undefined]).forEach(f => fensterZeile(f));
@@ -367,6 +395,7 @@ $("#formular").addEventListener("submit", async ev => {
   ev.preventDefault();
   const daten = {
     name: $("#f-name").value,
+    vorlagen: [...document.querySelectorAll("#f-vorlagen button.an")].map(b => b.dataset.vorlage),
     domains: $("#f-domains").value.split(/[\n,; ]+/).filter(Boolean),
     clients: [...document.querySelectorAll("#f-clients input:checked")].map(i => i.value),
     zeitfenster: [...document.querySelectorAll("#f-fenster .fenster")].map(z => ({

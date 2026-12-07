@@ -79,19 +79,33 @@ def _client_wert(c: str) -> str:
         return "'" + c.replace("\\", "\\\\").replace("'", "\\'") + "'"
 
 
-def adguard_regeln(regel: dict) -> list[str]:
+def alle_domains(regel: dict, vorlagen: dict[str, list[str]] | None = None) -> list[str]:
+    """Domains aus den gewählten Vorlagen plus eigene Domains, ohne Duplikate."""
+    ergebnis: list[str] = []
+    for vid in regel.get("vorlagen", []):
+        for d in (vorlagen or {}).get(vid, []):
+            if d not in ergebnis:
+                ergebnis.append(d)
+    for d in regel.get("domains", []):
+        if d not in ergebnis:
+            ergebnis.append(d)
+    return ergebnis
+
+
+def adguard_regeln(regel: dict, vorlagen: dict[str, list[str]] | None = None) -> list[str]:
     """Erzeugt die AdGuard-Filterregeln für eine Sperrstunde-Regel."""
     clients = [c for c in regel.get("clients", []) if c.strip()]
     zusatz = "$client=" + "|".join(_client_wert(c) for c in clients) if clients else ""
-    return [f"||{d}^{zusatz}" for d in regel.get("domains", [])]
+    return [f"||{d}^{zusatz}" for d in alle_domains(regel, vorlagen)]
 
 
-def soll_block(regeln: list[dict], jetzt: datetime) -> list[str]:
+def soll_block(regeln: list[dict], jetzt: datetime,
+               vorlagen: dict[str, list[str]] | None = None) -> list[str]:
     """Alle Filterregeln, die zum Zeitpunkt `jetzt` aktiv sein sollen (ohne Duplikate)."""
     ergebnis: list[str] = []
     for r in regeln:
         if regel_aktiv(r, jetzt):
-            for z in adguard_regeln(r):
+            for z in adguard_regeln(r, vorlagen):
                 if z not in ergebnis:
                     ergebnis.append(z)
     return ergebnis

@@ -7,13 +7,26 @@ Liste „Bestimmte Dienste sperren" stehen, zu festen Zeiten sperren – für ei
 
 ## Funktionen
 
-- Regeln mit beliebig vielen Domains, Geräten und Zeitfenstern (auch über Mitternacht, z. B. 18:00–06:00)
+- **Dienste-Vorlagen zum Anhaken** (TikTok, Instagram, Reddit, YouTube, Kleinanzeigen …) – wie in AdGuard,
+  plus beliebige eigene Domains
+- Regeln mit beliebig vielen Geräten und Zeitfenstern (auch über Mitternacht, z. B. 18:00–06:00)
 - Geräteauswahl direkt aus den AdGuard-Clients
 - Wochenansicht pro Regel mit aktueller Uhrzeit
 - **Kurz freigeben** (15 Min. bis 3 Std.), danach sperrt die Regel automatisch wieder
 - Regeln einzeln ein-/ausschalten, Protokoll aller Schaltvorgänge
 - Kein Cron: Der Container prüft selbst jede Minute bzw. alle 30 s, was gelten soll.
   Nach Neustart oder Stromausfall stimmt der Zustand sofort wieder.
+
+## Dienste-Vorlagen
+
+Die Vorlagen stehen in [`app/vorlagen.json`](app/vorlagen.json). Regeln speichern nur die Vorlage
+(z. B. `tiktok`), nicht die einzelnen Domains – wird eine Vorlage erweitert, gilt das nach
+`git pull && docker compose up -d --build` automatisch für alle Regeln, die sie nutzen.
+
+Fehlt einer App eine Domain: im AdGuard-Abfrageprotokoll beim gesperrten Gerät nachsehen, was noch
+durchkommt, und in `vorlagen.json` ergänzen (oder in der Regel unter „Weitere Domains").
+
+![Regel bearbeiten](docs/editor.png)
 
 ## So funktioniert es
 

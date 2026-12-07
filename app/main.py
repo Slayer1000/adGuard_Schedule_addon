@@ -17,7 +17,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from . import zeitplan as zp
 from .adguard import AdGuard
@@ -32,6 +32,8 @@ INTERVALL = int(os.environ.get("SYNC_INTERVALL", "30"))
 DATEN = Path(os.environ.get("DATEN_VERZEICHNIS", "/data"))
 REGEL_DATEI = DATEN / "regeln.json"
 STATIC = Path(__file__).parent / "static"
+VORLAGEN = json.loads((Path(__file__).parent / "vorlagen.json").read_text())
+VORLAGEN_DOMAINS = {v["id"]: v["domains"] for v in VORLAGEN}
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("sperrstunde")
@@ -60,7 +62,8 @@ class Zeitfenster(BaseModel):
 
 class RegelEingabe(BaseModel):
     name: str
-    domains: list[str]
+    vorlagen: list[str] = Field(default_factory=list)
+    domains: list[str] = Field(default_factory=list)
     clients: list[str] = Field(default_factory=list)
     zeitfenster: list[Zeitfenster]
     aktiv: bool = True
@@ -85,9 +88,21 @@ class RegelEingabe(BaseModel):
                 raise ValueError(f"ungültige Domain: {d}")
             if n not in ergebnis:
                 ergebnis.append(n)
-        if not ergebnis:
-            raise ValueError("mindestens eine Domain nötig")
         return ergebnis
+
+    @field_validator("vorlagen")
+    @classmethod
+    def _vorlagen(cls, v):
+        unbekannt = [x for x in v if x not in VORLAGEN_DOMAINS]
+        if unbekannt:
+            raise ValueError(f"unbekannte Vorlage: {', '.join(unbekannt)}")
+        return list(dict.fromkeys(v))
+
+    @model_validator(mode="after")
+    def _etwas_sperren(self):
+        if not self.vorlagen and not self.domains:
+            raise ValueError("mindestens einen Dienst oder eine Domain auswählen")
+        return self
 
     @field_validator("zeitfenster")
     @classmethod
@@ -158,7 +173,7 @@ async def abgleichen(grund: str = "") -> None:
     async with zustand.sperre:
         jetzt = datetime.now()
         pausen_aufraeumen(jetzt)
-        soll = zp.soll_block(speicher.regeln, jetzt)
+        soll = zp.soll_block(speicher.regeln, jetzt, VORLAGEN_DOMAINS)
         try:
             regeln = await adguard.benutzerregeln()
             ist = zp.block_lesen(regeln)
@@ -223,7 +238,8 @@ async def anmeldung(request: Request, call_next):
 
 # ------------------------------------------------------------------ API
 def mit_status(r: dict, jetzt: datetime) -> dict:
-    return {**r, "sperrt_gerade": zp.regel_aktiv(r, jetzt), "adguard_regeln": zp.adguard_regeln(r)}
+    return {**r, "vorlagen": r.get("vorlagen", []), "sperrt_gerade": zp.regel_aktiv(r, jetzt),
+            "adguard_regeln": zp.adguard_regeln(r, VORLAGEN_DOMAINS)}
 
 
 @app.get("/api/gesund")
@@ -241,6 +257,11 @@ async def status():
         "aktive_regeln": zustand.aktuell_gesetzt,
         "jetzt": datetime.now().isoformat(timespec="seconds"),
     }
+
+
+@app.get("/api/vorlagen")
+async def vorlagen():
+    return VORLAGEN
 
 
 @app.get("/api/regeln")

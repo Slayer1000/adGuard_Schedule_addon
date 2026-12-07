@@ -82,3 +82,25 @@ def test_soll_block_ohne_doppelte():
     r2 = {"aktiv": True, "zeitfenster": [ABENDS], "domains": ["a.de", "b.de"], "clients": []}
     assert zp.soll_block([r1, r2], bei(0, 20)) == ["||a.de^", "||b.de^"]
     assert zp.soll_block([r1, r2], bei(0, 12)) == []
+
+
+def test_vorlagen_und_eigene_domains():
+    vorlagen = {"tiktok": ["tiktok.com", "tiktokv.eu"], "reddit": ["reddit.com"]}
+    r = {"vorlagen": ["tiktok", "reddit"], "domains": ["reddit.com", "extra.de"], "clients": ["SK_iphone"]}
+    assert zp.alle_domains(r, vorlagen) == ["tiktok.com", "tiktokv.eu", "reddit.com", "extra.de"]
+    assert zp.adguard_regeln(r, vorlagen)[1] == "||tiktokv.eu^$client='SK_iphone'"
+    # alte Regeln ohne Vorlagen funktionieren weiter
+    assert zp.alle_domains({"domains": ["a.de"]}, vorlagen) == ["a.de"]
+
+
+def test_vorlagen_datei_gueltig():
+    import json
+    from pathlib import Path
+    daten = json.loads((Path(__file__).parent.parent / "app" / "vorlagen.json").read_text())
+    ids = [v["id"] for v in daten]
+    assert len(ids) == len(set(ids))
+    for v in daten:
+        assert v["name"] and v["gruppe"] and v["domains"]
+        for d in v["domains"]:
+            assert zp.domain_gueltig(d), d
+            assert zp.domain_normalisieren(d) == d, d
